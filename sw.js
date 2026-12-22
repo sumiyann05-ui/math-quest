@@ -1,4 +1,4 @@
-const CACHE = 'mathquest-20261223-v8';
+const CACHE = 'mathquest-20261223-v9';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 function isAuthUrl(url) { return url.pathname.startsWith('/.auth/'); }
 function shouldCache(req, res) {
@@ -21,6 +21,18 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin || isAuthUrl(url)) return;
+  const isPage = req.mode === 'navigate' || url.pathname.endsWith('/') || url.pathname.endsWith('.html');
+  if (isPage) {
+    // ページ本体はオンライン時は最新版を優先（更新がすぐ反映されるように）
+    event.respondWith(fetch(req).then((res) => {
+      if (shouldCache(req, res)) {
+        const copy = res.clone();
+        caches.open(CACHE).then((cache) => cache.put(req, copy));
+      }
+      return res;
+    }).catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html'))));
+    return;
+  }
   event.respondWith(caches.match(req).then((cached) => {
     const network = fetch(req).then((res) => {
       if (shouldCache(req, res)) {

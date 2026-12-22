@@ -23,7 +23,7 @@ th{color:#475569}
 <h1>Mathクエスト 教員用集計</h1>
 <div class="card">
 <p class="note">生徒から集めた提出用コードを、1人1行で貼り付けてください（Teamsの提出一覧からまとめてコピーしても大丈夫です）。同じ生徒が複数回提出した場合は、新しい方だけを使います。データはこの端末の中だけで処理され、どこにも送信・保存されません。</p>
-<textarea id="input" placeholder="1年1組 12番 山田 MQIA1...."></textarea>
+<textarea id="input" placeholder="1年1組12番 MQIA1...."></textarea>
 <p><button id="run">集計する</button><button class="sub" id="csv" disabled>CSVで保存</button><button class="sub" id="sample">サンプルで試す</button></p>
 <p class="err" id="err"></p>
 </div>
@@ -51,10 +51,10 @@ function summarize(prefix,p){
   const rec=p.records||{};
   const count=(lo,hi,st)=>Object.keys(rec).filter(id=>{const n=Number(id);return n>=lo&&n<=hi&&rec[id]===st;}).length;
   const stu=p.student||{};
-  const label=[stu.cls,stu.no?stu.no+'番':'',stu.name].filter(Boolean).join(' ')||prefix;
+  const label=(stu.grade?stu.grade+'年':'')+(stu.cls?stu.cls+'組':'')+(stu.no?stu.no+'番':'')||prefix;
   const units=UNITS.map(([name,lo,hi])=>({name,done:count(lo,hi,'習得済み'),total:hi-lo+1}));
   const tests=Array.isArray(p.testHistory)?p.testHistory:[];
-  return {label,cls:stu.cls||'',no:stu.no||'',name:stu.name||prefix,done:count(0,9999,'習得済み'),review:count(0,9999,'復習が必要'),units,testCount:tests.length,last:tests.length?tests[tests.length-1]:null,exportedAt:p.exportedAt||'',records:rec};
+  return {label,grade:stu.grade||'',cls:stu.cls||'',no:stu.no||'',name:'',done:count(0,9999,'習得済み'),review:count(0,9999,'復習が必要'),units,testCount:tests.length,last:tests.length?tests[tests.length-1]:null,exportedAt:p.exportedAt||'',records:rec};
 }
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function run(){
@@ -95,24 +95,24 @@ function run(){
 }
 document.getElementById('run').onclick=run;
 document.getElementById('csv').onclick=()=>{
-  const head=['クラス','番号','名前','習得済み','復習が必要',...UNITS.map(u=>u[0]+'習得'),'テスト回数','提出日時'];
-  const lines=[head.join(',')].concat(lastRows.map(r=>[r.cls,r.no,r.name,r.done,r.review,...r.units.map(u=>u.done),r.testCount,r.exportedAt].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')));
+  const head=['学年','組','番号','習得済み','復習が必要',...UNITS.map(u=>u[0]+'習得'),'テスト回数','提出日時'];
+  const lines=[head.join(',')].concat(lastRows.map(r=>[r.grade,r.cls,r.no,r.done,r.review,...r.units.map(u=>u.done),r.testCount,r.exportedAt].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')));
   const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Mathクエスト_集計.csv';a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
-function sampleCode(cls,no,name,doneIds,reviewIds,tests){
+function sampleCode(grade,cls,no,doneIds,reviewIds,tests){
   const records={};doneIds.forEach(id=>records[id]='習得済み');reviewIds.forEach(id=>records[id]='復習が必要');
-  const payload={app:'mathquest-ia',version:1,exportedAt:new Date().toISOString(),records,testHistory:tests,avatar:{type:'hero',lastVisit:''},rotateHint:'',student:{cls,no,name}};
+  const payload={app:'mathquest-ia',version:1,exportedAt:new Date().toISOString(),records,testHistory:tests,avatar:{type:'hero',lastVisit:''},rotateHint:'',student:{grade,cls,no}};
   const b64=b64enc(JSON.stringify(payload));
-  return cls+' '+no+'番 '+name+' MQIA1.'+b64+'.'+checksum(b64);
+  return grade+'年'+cls+'組'+no+'番 MQIA1.'+b64+'.'+checksum(b64);
 }
 document.getElementById('sample').onclick=()=>{
   const ids=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
   document.getElementById('input').value=[
-    sampleCode('1年1組','12','山田',[...ids(101,110),...ids(201,208)],[111,209],[{scopeLabel:'数と式',count:10,done:8}]),
-    sampleCode('1年1組','13','佐藤',ids(101,113),[201,202],[]),
-    sampleCode('1年1組','14','鈴木',[...ids(101,113),...ids(201,213),...ids(301,306)],[307],[{scopeLabel:'全範囲',count:20,done:17},{scopeLabel:'三角比',count:12,done:9}])
+    sampleCode('1','1','12',[...ids(101,110),...ids(201,208)],[111,209],[{scopeLabel:'数と式',count:10,done:8}]),
+    sampleCode('1','1','13',ids(101,113),[201,202],[]),
+    sampleCode('1','1','14',[...ids(101,113),...ids(201,213),...ids(301,306)],[307],[{scopeLabel:'全範囲',count:20,done:17},{scopeLabel:'三角比',count:12,done:9}])
   ].join('\n');
   run();
 };

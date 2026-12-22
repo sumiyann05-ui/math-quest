@@ -1099,7 +1099,7 @@ function buildRecordPayload(){
   let rotateHint='';
   try{rotateHint=localStorage.getItem('mathIA-rotate-hint-v1')||'';}catch(e){}
   let student=null;try{student=JSON.parse(localStorage.getItem('mathIA-student-v1')||'null');}catch(e){}
-  return {app:'mathquest-ia',version:1,exportedAt:new Date().toISOString(),records:sanitizeRecords(records),testHistory:sanitizeTestHistory(loadTestHistory()),avatar:{type:AV.type,lastVisit:AV.lastVisit},rotateHint:rotateHint,student:(student&&typeof student==='object')?{cls:String(student.cls||'').slice(0,20),no:String(student.no||'').slice(0,10),name:String(student.name||'').slice(0,30)}:null};
+  return {app:'mathquest-ia',version:1,exportedAt:new Date().toISOString(),records:sanitizeRecords(records),testHistory:sanitizeTestHistory(loadTestHistory()),avatar:{type:AV.type,lastVisit:AV.lastVisit},rotateHint:rotateHint,student:(student&&typeof student==='object')?{grade:String(student.grade||'').slice(0,3),cls:String(student.cls||'').slice(0,3),no:String(student.no||'').slice(0,10)}:null};
 }
 function encodeRecordCode(payload){
   const b64=b64urlEncodeUtf8(JSON.stringify(payload));
@@ -1161,7 +1161,7 @@ function recordTransfer(){
   stopTestTimer();test=null;unit=null;
   const sum=recordSummary(records,loadTestHistory());
   let pendingReplace=false;
-  $('view').innerHTML=`<div class="row"><button id="recordBack">← トップに戻る</button></div><div class="card record-card"><h2>記録の引き継ぎ・先生への提出</h2><div class="record-submit"><h3>先生に提出する</h3><p class="muted">クラス・番号・名前を入れて「提出用コードをコピー」を押し、Teamsの課題などに貼り付けて提出してください。</p><div class="record-student"><input id="stuCls" placeholder="クラス（例：1年1組）" maxlength="20"><input id="stuNo" placeholder="番号" maxlength="10" inputmode="numeric"><input id="stuName" placeholder="名前" maxlength="30"></div><button id="recordSubmit" class="record-save">提出用コードをコピー</button></div><h3>記録の引き継ぎ</h3><p class="muted">ふだんは使う必要はありません。ファイル更新や機種変更で記録が消えたときに使います。</p><div class="record-summary"><div><strong>${sum.answered}/${sum.total}</strong>記録済み</div><div><strong>${sum.done}</strong>できた</div><div><strong>${sum.review}</strong>復習対象</div><div><strong>${sum.history}</strong>テスト履歴</div></div><div class="record-big"><button id="recordSave" class="record-save">記録を保存する</button><label class="record-file">記録ファイルを選んで読み込む<input id="recordFile" type="file" accept=".txt,text/plain"></label></div><div class="record-note"><strong>更新のとき</strong><br>まず新しいファイルを開いて、記録が残っているか確認してください。残っていれば何もしなくて大丈夫です。消えていたら、前に保存した記録ファイルを読み込んでください。</div><p id="recordMsg" class="record-msg" aria-live="polite"></p><details class="record-details"><summary>コードを貼り付けて読み込む／詳しい操作</summary><p class="small">記録ファイルを保存できない場合は、コードをコピーしてメモなどに保管してください。読み込むときは、下に貼り付けて「読み込む」を押します。</p><textarea id="recordCode" placeholder="ここに記録コードが表示されます。読み込むときは、ここに貼り付けてください。"></textarea><div class="record-actions"><button id="recordImport">読み込む</button><button id="recordReplace" class="record-danger">置き換えて読み込む</button></div><p class="small">「読み込む」は、今の記録と保存した記録のうち進んでいる方を残します。「置き換えて読み込む」は、今の記録を保存した記録で置き換えます。</p></details><p class="small">記録ファイル・記録コードには学習記録が入っています。提出用コードは先生にだけ送り、他の人に見せないでください。</p></div>`;
+  $('view').innerHTML=`<div class="row"><button id="recordBack">← トップに戻る</button></div><div class="card record-card"><h2>記録の引き継ぎ・先生への提出</h2><div class="record-submit"><h3>先生に提出する</h3><p class="muted">学年・組・番号を入れて「提出用コードをコピー」を押し、Teamsの課題などに貼り付けて提出してください。</p><div class="record-student"><input id="stuGrade" placeholder="学年（例：1）" maxlength="3" inputmode="numeric"><input id="stuCls" placeholder="組（例：1）" maxlength="3" inputmode="numeric"><input id="stuNo" placeholder="番号" maxlength="10" inputmode="numeric"></div><button id="recordSubmit" class="record-save">提出用コードをコピー</button></div><h3>記録の引き継ぎ</h3><p class="muted">ふだんは使う必要はありません。ファイル更新や機種変更で記録が消えたときに使います。</p><div class="record-summary"><div><strong>${sum.answered}/${sum.total}</strong>記録済み</div><div><strong>${sum.done}</strong>できた</div><div><strong>${sum.review}</strong>復習対象</div><div><strong>${sum.history}</strong>テスト履歴</div></div><div class="record-big"><button id="recordSave" class="record-save">記録を保存する</button><label class="record-file">記録ファイルを選んで読み込む<input id="recordFile" type="file" accept=".txt,text/plain"></label></div><div class="record-note"><strong>更新のとき</strong><br>まず新しいファイルを開いて、記録が残っているか確認してください。残っていれば何もしなくて大丈夫です。消えていたら、前に保存した記録ファイルを読み込んでください。</div><p id="recordMsg" class="record-msg" aria-live="polite"></p><details class="record-details"><summary>コードを貼り付けて読み込む／詳しい操作</summary><p class="small">記録ファイルを保存できない場合は、コードをコピーしてメモなどに保管してください。読み込むときは、下に貼り付けて「読み込む」を押します。</p><textarea id="recordCode" placeholder="ここに記録コードが表示されます。読み込むときは、ここに貼り付けてください。"></textarea><div class="record-actions"><button id="recordImport">読み込む</button><button id="recordReplace" class="record-danger">置き換えて読み込む</button></div><p class="small">「読み込む」は、今の記録と保存した記録のうち進んでいる方を残します。「置き換えて読み込む」は、今の記録を保存した記録で置き換えます。</p></details><p class="small">記録ファイル・記録コードには学習記録が入っています。提出用コードは先生にだけ送り、他の人に見せないでください。</p></div>`;
   const msg=$('recordMsg');
   const codeEl=$('recordCode');
   function setMsg(text,ok){msg.textContent=text;msg.className='record-msg '+(ok?'ok':'ng');}
@@ -1182,13 +1182,13 @@ function recordTransfer(){
   }
   try{
     const stu=JSON.parse(localStorage.getItem('mathIA-student-v1')||'null');
-    if(stu){$('stuCls').value=stu.cls||'';$('stuNo').value=stu.no||'';$('stuName').value=stu.name||'';}
+    if(stu){$('stuGrade').value=stu.grade||'';$('stuCls').value=(stu.cls&&stu.grade)?stu.cls:'';$('stuNo').value=stu.no||'';}
   }catch(e){}
   $('recordSubmit').onclick=async()=>{
-    const cls=$('stuCls').value.trim(),no=$('stuNo').value.trim(),name=$('stuName').value.trim();
-    if(!cls||!no||!name){setMsg('クラス・番号・名前を入れてください。',false);return;}
-    try{localStorage.setItem('mathIA-student-v1',JSON.stringify({cls:cls,no:no,name:name}));}catch(e){}
-    const line=cls+' '+no+'番 '+name+' '+makeCode();
+    const grade=$('stuGrade').value.trim(),cls=$('stuCls').value.trim(),no=$('stuNo').value.trim();
+    if(!grade||!cls||!no){setMsg('学年・組・番号を入れてください。',false);return;}
+    try{localStorage.setItem('mathIA-student-v1',JSON.stringify({grade:grade,cls:cls,no:no}));}catch(e){}
+    const line=grade+'年'+cls+'組'+no+'番 '+makeCode();
     codeEl.value=line;
     try{
       await navigator.clipboard.writeText(line);
