@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Mathクエスト 教員用集計</title>
+<style>
+body{font-family:-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;margin:0;background:#eff6ff;color:#1e293b}
+.wrap{max-width:1020px;margin:0 auto;padding:16px}
+h1{font-size:20px;color:#1e40af}
+.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 10px rgba(30,64,175,.08)}
+textarea{width:100%;min-height:130px;box-sizing:border-box;border:1px solid #cbd5e1;border-radius:10px;padding:10px;font-size:13px}
+button{background:#2563eb;color:#fff;border:0;border-radius:10px;padding:10px 18px;font-size:15px;cursor:pointer;margin:0 8px 8px 0}
+button.sub{background:#e2e8f0;color:#334155}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid #e2e8f0;padding:7px 6px;text-align:left;white-space:nowrap}
+th{color:#475569}
+.bar{height:8px;background:#e2e8f0;border-radius:4px;min-width:90px;overflow:hidden}
+.bar i{display:block;height:100%;background:#22c55e}
+.note{font-size:13px;color:#475569;line-height:1.7}
+.err{color:#b91c1c;font-size:13px}
+.scroll{overflow-x:auto}
+</style></head><body><div class="wrap">
+<h1>Mathクエスト 教員用集計</h1>
+<div class="card">
+<p class="note">生徒から集めた提出用コードを、1人1行で貼り付けてください（Teamsの提出一覧からまとめてコピーしても大丈夫です）。同じ生徒が複数回提出した場合は、新しい方だけを使います。データはこの端末の中だけで処理され、どこにも送信・保存されません。</p>
+<textarea id="input" placeholder="1年1組 12番 山田 MQIA1...."></textarea>
+<p><button id="run">集計する</button><button class="sub" id="csv" disabled>CSVで保存</button><button class="sub" id="sample">サンプルで試す</button></p>
+<p class="err" id="err"></p>
+</div>
+<div class="card scroll" id="out" style="display:none"></div>
+<div class="card" id="problems" style="display:none"></div>
+</div>
+<script>
+const UNITS=[['数と式',101,113],['2次関数',201,213],['三角比',301,312],['場合の数と確率',501,514]];
+let lastRows=[];
+function checksum(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
+function b64dec(b64){let t=b64.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const bin=atob(t);const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new TextDecoder().decode(bytes);}
+function b64enc(str){const bytes=new TextEncoder().encode(str);let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function decode(code){
+  const raw=code.trim();
+  if(raw.startsWith('{')){const p=JSON.parse(raw);if(!p||p.app!=='mathquest-ia')throw new Error('形式が違います');return p;}
+  const compact=raw.replace(/\s+/g,'');
+  const body=compact.startsWith('MQIA1.')?compact.slice(6):compact;
+  const parts=body.split('.');
+  if(parts.length>1&&parts[1]&&checksum(parts[0])!==parts[1])throw new Error('チェックサム不一致');
+  const p=JSON.parse(b64dec(parts[0]));
+  if(!p||p.app!=='mathquest-ia')throw new Error('形式が違います');
+  return p;
+}
+function summarize(prefix,p){
+  const rec=p.records||{};
+  const count=(lo,hi,st)=>Object.keys(rec).filter(id=>{const n=Number(id);return n>=lo&&n<=hi&&rec[id]===st;}).length;
+  const stu=p.student||{};
+  const label=[stu.cls,stu.no?stu.no+'番':'',stu.name].filter(Boolean).join(' ')||prefix;
+  const units=UNITS.map(([name,lo,hi])=>({name,done:count(lo,hi,'習得済み'),total:hi-lo+1}));
+  const tests=Array.isArray(p.testHistory)?p.testHistory:[];
+  return {label,cls:stu.cls||'',no:stu.no||'',name:stu.name||prefix,done:count(0,9999,'習得済み'),review:count(0,9999,'復習が必要'),units,testCount:tests.length,last:tests.length?tests[tests.length-1]:null,exportedAt:p.exportedAt||'',records:rec};
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function run(){
+  const lines=document.getElementById('input').value.split('\n').map(l=>l.trim()).filter(Boolean);
+  const byKey=new Map();const errs=[];
+  lines.forEach((line,i)=>{
+    const m=line.match(/MQIA1\.[A-Za-z0-9_-]+\.[A-Za-z0-9]+/)||line.match(/\{.*\}/);
+    if(!m){errs.push((i+1)+'行目：記録コードが見つかりません');return;}
+    const prefix=line.slice(0,m.index).trim();
+    try{
+      const row=summarize(prefix||('生徒'+(i+1)),decode(m[0]));
+      const key=row.label;
+      const prev=byKey.get(key);
+      if(!prev||row.exportedAt>=prev.exportedAt)byKey.set(key,row);
+    }catch(e){errs.push((i+1)+'行目：'+e.message);}
+  });
+  document.getElementById('err').textContent=errs.join('／');
+  const rows=[...byKey.values()].sort((a,b)=>b.done-a.done);
+  lastRows=rows;
+  document.getElementById('csv').disabled=!rows.length;
+  const out=document.getElementById('out'),prob=document.getElementById('problems');
+  if(!rows.length){out.style.display='none';prob.style.display='none';return;}
+  const avg=rows.reduce((a,r)=>a+r.done,0)/rows.length;
+  let html='<p class="note">'+rows.length+'人分／習得済みの平均 '+avg.toFixed(1)+'問（全52問）</p><table><tr><th>生徒</th><th>習得済み</th><th></th><th>復習が必要</th>'+UNITS.map(u=>'<th>'+u[0]+'</th>').join('')+'<th>テスト回数</th><th>直近テスト</th><th>提出日時</th></tr>';
+  rows.forEach(r=>{
+    html+='<tr><td>'+esc(r.label)+'</td><td><b>'+r.done+'</b>/52</td><td><div class="bar"><i style="width:'+Math.round(r.done/52*100)+'%"></i></div></td><td>'+r.review+'</td>'
+      +r.units.map(u=>'<td>'+u.done+'/'+u.total+'</td>').join('')
+      +'<td>'+r.testCount+'</td><td>'+(r.last?esc((r.last.scopeLabel||'')+' '+(r.last.done??'')+'/'+(r.last.count??'')):'—')+'</td>'
+      +'<td>'+(r.exportedAt?new Date(r.exportedAt).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—')+'</td></tr>';
+  });
+  out.innerHTML=html+'</table>';out.style.display='block';
+  // 問題別：復習が必要が多い順
+  const tally={};
+  rows.forEach(r=>Object.entries(r.records).forEach(([id,st])=>{tally[id]=tally[id]||{done:0,review:0};if(st==='習得済み')tally[id].done++;if(st==='復習が必要')tally[id].review++;}));
+  const top=Object.entries(tally).filter(([,v])=>v.review>0).sort((a,b)=>b[1].review-a[1].review).slice(0,10);
+  prob.innerHTML='<h3 style="margin:4px 0 8px">「復習が必要」が多い問題</h3>'+(top.length?'<table><tr><th>問題ID</th><th>復習が必要</th><th>習得済み</th></tr>'+top.map(([id,v])=>'<tr><td>'+id+'</td><td>'+v.review+'人</td><td>'+v.done+'人</td></tr>').join('')+'</table>':'<p class="note">「復習が必要」の記録はありません。</p>');
+  prob.style.display='block';
+}
+document.getElementById('run').onclick=run;
+document.getElementById('csv').onclick=()=>{
+  const head=['クラス','番号','名前','習得済み','復習が必要',...UNITS.map(u=>u[0]+'習得'),'テスト回数','提出日時'];
+  const lines=[head.join(',')].concat(lastRows.map(r=>[r.cls,r.no,r.name,r.done,r.review,...r.units.map(u=>u.done),r.testCount,r.exportedAt].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')));
+  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='Mathクエスト_集計.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+function sampleCode(cls,no,name,doneIds,reviewIds,tests){
+  const records={};doneIds.forEach(id=>records[id]='習得済み');reviewIds.forEach(id=>records[id]='復習が必要');
+  const payload={app:'mathquest-ia',version:1,exportedAt:new Date().toISOString(),records,testHistory:tests,avatar:{type:'hero',lastVisit:''},rotateHint:'',student:{cls,no,name}};
+  const b64=b64enc(JSON.stringify(payload));
+  return cls+' '+no+'番 '+name+' MQIA1.'+b64+'.'+checksum(b64);
+}
+document.getElementById('sample').onclick=()=>{
+  const ids=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+  document.getElementById('input').value=[
+    sampleCode('1年1組','12','山田',[...ids(101,110),...ids(201,208)],[111,209],[{scopeLabel:'数と式',count:10,done:8}]),
+    sampleCode('1年1組','13','佐藤',ids(101,113),[201,202],[]),
+    sampleCode('1年1組','14','鈴木',[...ids(101,113),...ids(201,213),...ids(301,306)],[307],[{scopeLabel:'全範囲',count:20,done:17},{scopeLabel:'三角比',count:12,done:9}])
+  ].join('\n');
+  run();
+};
+</script></body></html>
