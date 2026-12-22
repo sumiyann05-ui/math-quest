@@ -1,0 +1,20 @@
+{
+  "name": "Mathクエスト",
+  "short_name": "Mathクエスト",
+  "description": "数学IAの復習クエスト（全52問）",
+  "lang": "ja",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eff6ff",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
