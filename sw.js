@@ -1,4 +1,4 @@
-const CACHE = 'mathquest-20261223-v9';
+const CACHE = 'mathquest-20261225-v10';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 function isAuthUrl(url) { return url.pathname.startsWith('/.auth/'); }
 function shouldCache(req, res) {

@@ -31,7 +31,7 @@ th{color:#475569}
 <div class="card" id="problems" style="display:none"></div>
 </div>
 <script>
-const UNITS=[['数と式',101,113],['2次関数',201,213],['三角比',301,312],['場合の数と確率',501,514]];
+const UNITS=[['数と式',101,113],['2次関数',201,213],['三角比',301,312],['場合の数と確率',501,514],['複素数と方程式',1101,1112],['図形と方程式',1201,1208],['平面ベクトル',1501,1507],['空間ベクトル',1801,1807]];
 let lastRows=[];
 function checksum(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36);}
 function b64dec(b64){let t=b64.replace(/-/g,'+').replace(/_/g,'/');while(t.length%4)t+='=';const bin=atob(t);const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);return new TextDecoder().decode(bytes);}
@@ -78,9 +78,9 @@ function run(){
   const out=document.getElementById('out'),prob=document.getElementById('problems');
   if(!rows.length){out.style.display='none';prob.style.display='none';return;}
   const avg=rows.reduce((a,r)=>a+r.done,0)/rows.length;
-  let html='<p class="note">'+rows.length+'人分／習得済みの平均 '+avg.toFixed(1)+'問（全52問）</p><table><tr><th>生徒</th><th>習得済み</th><th></th><th>復習が必要</th>'+UNITS.map(u=>'<th>'+u[0]+'</th>').join('')+'<th>テスト回数</th><th>直近テスト</th><th>提出日時</th></tr>';
+  let html='<p class="note">'+rows.length+'人分／習得済みの平均 '+avg.toFixed(1)+'問（全86問）</p><table><tr><th>生徒</th><th>習得済み</th><th></th><th>復習が必要</th>'+UNITS.map(u=>'<th>'+u[0]+'</th>').join('')+'<th>テスト回数</th><th>直近テスト</th><th>提出日時</th></tr>';
   rows.forEach(r=>{
-    html+='<tr><td>'+esc(r.label)+'</td><td><b>'+r.done+'</b>/52</td><td><div class="bar"><i style="width:'+Math.round(r.done/52*100)+'%"></i></div></td><td>'+r.review+'</td>'
+    html+='<tr><td>'+esc(r.label)+'</td><td><b>'+r.done+'</b>/52</td><td><div class="bar"><i style="width:'+Math.round(r.done/86*100)+'%"></i></div></td><td>'+r.review+'</td>'
       +r.units.map(u=>'<td>'+u.done+'/'+u.total+'</td>').join('')
       +'<td>'+r.testCount+'</td><td>'+(r.last?esc((r.last.scopeLabel||'')+' '+(r.last.done??'')+'/'+(r.last.count??'')):'—')+'</td>'
       +'<td>'+(r.exportedAt?new Date(r.exportedAt).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'—')+'</td></tr>';
