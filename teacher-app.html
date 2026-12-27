@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mathクエスト 教員用アプリ</title>
+<style>
+:root{--bg:#eef2fb;--card:#fff;--ink:#1e2a44;--muted:#66738f;--line:#dbe3f2;--accent:#3b6fe0;--green:#2e9e5b;--amber:#e0a100;--red:#d9534f;--gray:#c9d2e3}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Noto Sans JP",sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#2b4c9b,#3b6fe0);color:#fff;padding:16px}
+header h1{margin:0;font-size:20px}
+header p{margin:4px 0 0;font-size:13px;opacity:.9}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs button{flex:1;padding:12px;border:1px solid var(--line);background:#fff;border-radius:12px;font-size:15px;font-weight:700;color:var(--muted);cursor:pointer}
+.tabs button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.controls select{flex:1;min-width:150px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:14px}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{font-size:22px;display:block}
+.stat span{font-size:12px;color:var(--muted)}
+.list{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:760px){.list{grid-template-columns:1fr 1fr}}
+@media(min-width:1024px){.list{grid-template-columns:1fr 1fr 1fr}}
+.student{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;text-align:left;width:100%;font:inherit;color:inherit}
+.student:hover{border-color:var(--accent)}
+.student .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.student .name{font-weight:800;font-size:16px}
+.student .nick{color:var(--muted);font-size:12px}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.badge.stop{background:#fde8e8;color:#b03a37}
+.badge.up{background:#e3f4ea;color:#1f7a45}
+.badge.none{background:#eef1f7;color:#66738f}
+.bar{height:10px;background:#e8edf7;border-radius:999px;overflow:hidden;display:flex;margin:10px 0 6px}
+.bar i{display:block;height:100%}
+.meta{font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:17px}
+.card h3{margin:14px 0 8px;font-size:15px}
+.back{padding:10px 14px;border:1px solid var(--line);background:#fff;border-radius:10px;font-weight:700;cursor:pointer;margin-bottom:12px}
+.unitrow{margin-bottom:12px}
+.unitrow .lab{display:flex;justify-content:space-between;font-size:13px;gap:8px;flex-wrap:wrap}
+.legend{font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin:0 3px 0 10px}
+svg.chart{width:100%;height:auto;display:block}
+.probs{display:flex;flex-wrap:wrap;gap:6px}
+.prob{width:74px;text-align:center;border-radius:10px;padding:6px 2px;font-size:11px;border:1px solid var(--line);background:#f7f9fd}
+.prob b{display:block;font-size:15px}
+.prob.done{background:#e3f4ea;border-color:#bfe6cf}
+.prob.close{background:#fdf3d7;border-color:#f0dfa8}
+.prob.miss{background:#fde8e8;border-color:#f3c2c0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+textarea{width:100%;min-height:90px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px}
+.primary{background:var(--accent);color:#fff;border:0;padding:11px 18px;border-radius:10px;font-weight:700;cursor:pointer;margin-top:8px}
+.primary:disabled{opacity:.55;cursor:default}
+.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent);padding:11px 18px;border-radius:10px;font-weight:700;cursor:pointer;margin-top:8px}
+.saved{font-size:12px;color:var(--green);margin-left:8px}
+.grid2{display:grid;grid-template-columns:1fr;gap:12px}
+@media(min-width:900px){.grid2{grid-template-columns:1fr 1fr}}
+.note{font-size:12px;color:var(--muted)}
+.error{background:#fde8e8;color:#b03a37;border:1px solid #f3c2c0;border-radius:10px;padding:10px 12px;font-size:14px;margin:12px 0}
+.connect{max-width:520px;margin:24px auto}
+.connect label{display:block;font-size:14px;font-weight:700;margin:14px 0 6px}
+.connect input[type=password]{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px}
+.connect .check{display:flex;gap:8px;align-items:flex-start;font-weight:400;font-size:13px;color:var(--muted)}
+.connect .check input{margin-top:2px}
+.connect .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.connect .btns button{flex:1;min-width:180px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.toolbar .spacer{flex:1}
+.smallbtn{padding:9px 14px;border:1px solid var(--line);background:#fff;border-radius:10px;font-weight:700;cursor:pointer;font-size:13px}
+.smallbtn:disabled{opacity:.55;cursor:default}
+.pinrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pinrow input{padding:11px;border:1px solid var(--line);border-radius:10px;font-size:16px;width:190px}
+.pinrow .primary{margin-top:0}
+</style>
+</head>
+<body>
+<header>
+<h1>Mathクエスト 教員用アプリ</h1>
+<p id="headSub">試作品（実データ連携）</p>
+</header>
+<div class="wrap" id="app"></div>
+<script>
+"use strict";
+const SERVER_URL="https://script.google.com/macros/s/AKfycbxG3SMX-75OTf1mRTEY9mpdW_R67qh24g5bORtxJAZEmjRmG0h6z8oA7EhNvG3i-d9JaQ/exec";
+const UNITS=[
+ {name:"数と式",ids:range(101,113)},
+ {name:"2次関数",ids:range(201,213)},
+ {name:"三角比",ids:range(301,312)},
+ {name:"場合の数と確率",ids:range(501,514)},
+ {name:"複素数と方程式",ids:range(1101,1112),print:101},
+ {name:"図形と方程式",ids:range(1201,1208),print:201},
+ {name:"平面ベクトル",ids:range(1501,1507),print:501},
+ {name:"空間ベクトル",ids:range(1801,1807),print:801}
+];
+function range(a,b){const r=[];for(let i=a;i<=b;i++)r.push(i);return r}
+const ALL=UNITS.flatMap(u=>u.ids);
+const TOTAL=ALL.length;
+const TODAY=(()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())})();
+function fmtDate(d){return (d.getMonth()+1)+"/"+d.getDate()}
+function fmtFull(d){return d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate()}
+function fmtTime(d){return fmtFull(d)+" "+String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")}
+function addDays(d,n){const x=new Date(d);x.setDate(x.getDate()+n);return x}
+function dayKey(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function esc(v){return String(v==null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;")}
+/* 保存できない開き方（添付プレビュー等）でも落ちないためのラッパー */
+function storeGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function storeSet(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+function storeRemove(k){try{localStorage.removeItem(k)}catch(e){}}
+/* "2026-12-27T09:00:00" / "2026/12/25 20:00" / "2026-12-27 09:00:00" 等を受ける */
+function parseDate(v){
+  if(v==null||v==="")return null;
+  if(v instanceof Date)return isNaN(v)?null:v;
+  const s=String(v).trim();
+  let m=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:[T ](\d{1,2}):(\d{2})(?::(\d{2}))?)?/);
+  if(m)return new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0));
+  const d=new Date(s);
+  return isNaN(d)?null:d;
+}
+const STATUS={done:{mark:"○",label:"できた",color:"#2e9e5b"},close:{mark:"△",label:"惜しかった",color:"#e0a100"},miss:{mark:"×",label:"できなかった",color:"#d9534f"},none:{mark:"−",label:"未着手",color:"#c9d2e3"}};
+const RECORD_STATUS={"習得済み":"done","復習が必要":"close","未習得":"miss"};
+function statusOf(v){return RECORD_STATUS[v]||(STATUS[v]?v:"none")}
+
+/* ================= サンプルデータ（従来どおり24人） ================= */
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+const NICKS=["そら","はる","ゆき","かぜ","うみ","ほし","つき","もり","かわ","はな","とり","さくら","もも","れん","あお","しろ","くろ","あか","みどり","きいろ","むらさき","だいち","ひかり","かける"];
+function makeSampleStudent(no){
+  const r=rng(1000+no*77);
+  let target,lastAgo,growth;
+  const kind=no%6;
+  if(kind===0){target=68+Math.floor(r()*16);lastAgo=Math.floor(r()*2);growth="steady"}
+  else if(kind===1){target=38+Math.floor(r()*18);lastAgo=Math.floor(r()*3);growth="steady"}
+  else if(kind===2){target=12+Math.floor(r()*16);lastAgo=8+Math.floor(r()*14);growth="stopped"}
+  else if(kind===3){target=30+Math.floor(r()*20);lastAgo=0;growth="surge"}
+  else if(kind===4){target=50+Math.floor(r()*20);lastAgo=3+Math.floor(r()*5);growth="slow"}
+  else{target=5+Math.floor(r()*14);lastAgo=1+Math.floor(r()*6);growth="steady"}
+  const problems={};
+  let done=0;
+  ALL.forEach((id,i)=>{
+    const p=i/TOTAL;
+    const frontier=target/TOTAL;
+    let st;
+    if(p<frontier-0.08) st=r()<0.88?"done":(r()<0.6?"close":"miss");
+    else if(p<frontier+0.06) st=r()<0.45?"done":(r()<0.55?"close":"miss");
+    else if(p<frontier+0.16) st=r()<0.35?"close":(r()<0.3?"miss":"none");
+    else st="none";
+    if(st==="done")done++;
+    const daysAgo=st==="none"?null:Math.max(lastAgo,Math.floor(r()*45));
+    problems[id]={status:st,last:daysAgo===null?null:addDays(TODAY,-daysAgo),count:st==="none"?0:1+Math.floor(r()*3)};
+  });
+  const hist=[];
+  for(let d=59;d>=0;d--){
+    let frac;
+    const t=(59-d)/59;
+    if(growth==="stopped") frac=Math.min(1,t/0.55);
+    else if(growth==="surge") frac=t<0.75?t*0.55:0.41+(t-0.75)/0.25*0.59;
+    else if(growth==="slow") frac=Math.pow(t,1.4);
+    else frac=t;
+    hist.push(Math.round(done*Math.min(1,frac)));
+  }
+  hist[59]=done;
+  for(let i=1;i<60;i++) if(hist[i]<hist[i-1])hist[i]=hist[i-1];
+  const lastActive=addDays(TODAY,-lastAgo);
+  const attempted=ALL.filter(id=>problems[id].status!=="none");
+  const recent=attempted.slice(-8).reverse().map((id)=>{
+    return {date:addDays(lastActive,-Math.floor(r()*6)),id:id,status:problems[id].status};
+  }).sort((a,b)=>b.date-a.date);
+  const tests=[];
+  const nTests=2+Math.floor(r()*4);
+  for(let i=0;i<nTests;i++){
+    const u=UNITS[Math.floor(r()*4)];
+    tests.push({date:addDays(TODAY,-(3+i*9+Math.floor(r()*5))),scope:u.name+"（基本問題）",count:10,rate:Math.round(40+r()*55)});
+  }
+  tests.sort((a,b)=>b.date-a.date);
+  return {id:"sample-"+no,enrollYear:2026,cls:1,no:no,grade:1,nick:NICKS[no-1],
+    label:"1年1組 "+no+"番",sublabel:"2026年度入学・1年1組・"+no+"番（サンプル）",
+    problems,done,hist,lastActive,recent,tests,growth7:done-hist[52],registeredOnly:false};
+}
+
+/* ================= 実データの変換 ================= */
+/* daily（[{d:"2026-12-27",done:n}]）から直近60日のできた数を組み立てる。
+   記録のない日は直前値を引き継ぎ、最初の記録より前は最初の値で平らにする。
+   daily が無ければ現在のできた数で平らにする。 */
+function histFromDaily(daily,currentDone){
+  const entries=(Array.isArray(daily)?daily:[])
+    .filter(e=>e&&/^\d{4}-\d{2}-\d{2}$/.test(String(e.d||""))&&isFinite(Number(e.done)))
+    .map(e=>({d:String(e.d),done:Math.max(0,Math.round(Number(e.done)))}))
+    .sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
+  if(!entries.length)return Array.from({length:60},()=>currentDone);
+  const hist=[];
+  for(let i=59;i>=0;i--){
+    const key=dayKey(addDays(TODAY,-i));
+    let v=null;
+    for(const e of entries){if(e.d<=key)v=e.done;else break}
+    if(v===null)v=entries[0].done;
+    hist.push(v);
+  }
+  return hist;
+}
+function convertStudent(raw){
+  const enrollYear=Number(raw&&raw.enrollYear)||0;
+  const cls=Number(raw&&raw.cls)||0;
+  const no=Number(raw&&raw.no)||0;
+  const grade=Number(raw&&raw.grade)||0;
+  const nick=String((raw&&raw.nickname)||"");
+  const label=(grade>=1&&grade<=3)
+    ? grade+"年"+cls+"組"+no+"番"
+    : enrollYear+"年度入学 "+cls+"組"+no+"番";
+  const data=(raw&&raw.data&&typeof raw.data==="object")?raw.data:null;
+  const records=(data&&data.records&&typeof data.records==="object")?data.records:{};
+  const per=(data&&data.activity&&data.activity.perProblem&&typeof data.activity.perProblem==="object")
+    ?data.activity.perProblem:{};
+  const problems={};
+  let done=0;
+  ALL.forEach(id=>{
+    const st=records[id]!=null?statusOf(records[id]):"none";
+    if(st==="done")done++;
+    const p=per[id]||per[String(id)]||null;
+    problems[id]={
+      status:st,
+      last:p?parseDate(p.lastAt):null,
+      count:p?Math.max(0,Math.round(Number(p.count)||0)):0
+    };
+  });
+  /* 最終取り組み: lastActivityAt、無ければ問題ごとの最終日から */
+  let lastActive=data?parseDate(data.lastActivityAt):null;
+  if(!lastActive){
+    ALL.forEach(id=>{
+      const l=problems[id].last;
+      if(l&&(!lastActive||l>lastActive))lastActive=l;
+    });
+  }
+  const recentRaw=(data&&data.activity&&Array.isArray(data.activity.recent))?data.activity.recent:[];
+  const recent=recentRaw
+    .filter(e=>e&&typeof e==="object"&&e.id!=null)
+    .map(e=>({date:parseDate(e.at),id:e.id,status:statusOf(e.result)}))
+    .sort((a,b)=>(b.date?b.date.getTime():0)-(a.date?a.date.getTime():0));
+  const testsRaw=(data&&Array.isArray(data.tests))?data.tests:[];
+  const tests=testsRaw
+    .filter(t=>t&&typeof t==="object")
+    .map(t=>({date:parseDate(t.date),dateText:String(t.date||""),
+      scope:String(t.scopeLabel||""),count:Number(t.count)||0,
+      rate:isFinite(Number(t.doneRate))?Number(t.doneRate):0}))
+    .sort((a,b)=>(b.date?b.date.getTime():0)-(a.date?a.date.getTime():0));
+  const daily=(raw&&Array.isArray(raw.daily)&&raw.daily.length)?raw.daily
+    :(data&&Array.isArray(data.daily)?data.daily:[]);
+  const hist=histFromDaily(daily,done);
+  return {
+    id:String((raw&&raw.id)||(enrollYear+"-"+cls+"-"+no)),
+    enrollYear,cls,no,grade,nick,label,
+    sublabel:enrollYear+"年度入学・"+cls+"組・"+no+"番",
+    registeredAt:raw?parseDate(raw.registeredAt):null,
+    problems,done,hist,lastActive,recent,tests,
+    growth7:hist[59]-hist[52],
+    registeredOnly:!data
+  };
+}
+
+/* ================= 状態 ================= */
+let mode="connect";            /* connect | sample | real */
+let STUDENTS=[];
+let classAvgHist=Array.from({length:60},()=>0);
+let fetchedAt=null;
+let teacherKeyMemory="";       /* 再読み込み・PINリセット用（メモリ内のみ） */
+let view={tab:"list",sort:"no",filter:"all",student:null};
+const app=document.getElementById("app");
+const MEMO_KEY="mathquest-teacher-memo-v1";
+const KEY_KEY="mathquest-teacher-key-v1";
+function loadMemos(){try{return JSON.parse(storeGet(MEMO_KEY)||"{}")}catch(e){return{}}}
+function setStudents(list){
+  STUDENTS=list;
+  classAvgHist=Array.from({length:60},(_,d)=>
+    STUDENTS.length?STUDENTS.reduce((s,st)=>s+st.hist[d],0)/STUDENTS.length:0);
+  view={tab:"list",sort:"no",filter:"all",student:null};
+}
+function updateHeader(){
+  const el=document.getElementById("headSub");
+  if(mode==="real")el.textContent="実データ／"+STUDENTS.length+"人／取得 "+(fetchedAt?fmtTime(fetchedAt):"");
+  else if(mode==="sample")el.textContent="試作品（サンプルデータ）／ 2026年度入学 1年1組";
+  else el.textContent="試作品（実データ連携）";
+}
+
+/* ================= サーバー通信 ================= */
+async function postServer(payload){
+  let res;
+  try{
+    res=await fetch(SERVER_URL,{
+      method:"POST",
+      headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body:JSON.stringify(payload)
+    });
+  }catch(e){
+    throw new Error("サーバーに接続できませんでした。通信環境を確認して、もう一度試してください。");
+  }
+  let json=null;
+  try{json=await res.json()}catch(e){}
+  if(!json||typeof json!=="object"){
+    throw new Error("サーバーから正しい応答が返りませんでした（HTTP "+res.status+"）。少し待ってから試してください。");
+  }
+  if(!json.ok)throw new Error(String(json.error||"サーバーでエラーが発生しました。"));
+  return json;
+}
+
+/* ================= 接続画面 ================= */
+function renderConnect(errorMsg){
+  mode="connect";updateHeader();
+  const savedKey=storeGet(KEY_KEY)||"";
+  app.innerHTML=`
+  <div class="card connect">
+    <h2>実データを読む</h2>
+    <p class="note">生徒アプリの同期サーバーから、全生徒の記録を読み取って表示します。教員鍵はサーバー公開時に先生が設定したものです。</p>
+    ${errorMsg?`<div class="error" id="connectError">${esc(errorMsg)}</div>`:""}
+    <label for="teacherKey">教員鍵</label>
+    <input type="password" id="teacherKey" autocomplete="current-password" placeholder="教員鍵を入力" value="${esc(savedKey)}">
+    <label class="check"><input type="checkbox" id="saveKey" ${savedKey?"checked":""}>
+      <span>この端末に保存する（次回から入力を省略できます。保存しない場合は、鍵はこの画面を閉じると消えます）</span></label>
+    <div class="btns">
+      <button class="primary" id="readReal">実データを読む</button>
+      <button class="ghost" id="readSample">サンプルデータで見る</button>
+    </div>
+    <p class="note">サンプルデータは24人の架空の生徒です。画面の確認用に使ってください。</p>
+  </div>`;
+  const keyInput=document.getElementById("teacherKey");
+  const readBtn=document.getElementById("readReal");
+  const sampleBtn=document.getElementById("readSample");
+  async function doRead(){
+    const key=keyInput.value;
+    if(!key){renderConnect("教員鍵を入力してください。");return}
+    readBtn.disabled=true;sampleBtn.disabled=true;
+    readBtn.textContent="読み込み中…";
+    try{
+      const json=await postServer({action:"teacher",teacherKey:key});
+      const list=(Array.isArray(json.students)?json.students:[]).map(convertStudent)
+        .sort((a,b)=>a.enrollYear-b.enrollYear||a.cls-b.cls||a.no-b.no);
+      teacherKeyMemory=key;
+      if(document.getElementById("saveKey").checked)storeSet(KEY_KEY,key);
+      else storeRemove(KEY_KEY);
+      mode="real";fetchedAt=new Date();
+      setStudents(list);updateHeader();render();
+    }catch(err){
+      renderConnect(err&&err.message?err.message:"読み込みに失敗しました。");
+      const inp=document.getElementById("teacherKey");
+      if(inp)inp.value=key;
+    }
+  }
+  readBtn.onclick=doRead;
+  keyInput.onkeydown=e=>{if(e.key==="Enter")doRead()};
+  sampleBtn.onclick=()=>{
+    mode="sample";fetchedAt=null;
+    setStudents(range(1,24).map(makeSampleStudent));
+    updateHeader();render();
+  };
+  window.scrollTo(0,0);
+}
+
+/* ================= 共通描画 ================= */
+function counts(st,ids){const c={done:0,close:0,miss:0,none:0};ids.forEach(id=>c[st.problems[id].status]++);return c}
+function stackBar(c,total){
+  return `<div class="bar" role="img" aria-label="できた${c.done} 惜しかった${c.close} できなかった${c.miss} 未着手${c.none}">`+
+  ["done","close","miss"].map(k=>`<i style="width:${total?c[k]/total*100:0}%;background:${STATUS[k].color}"></i>`).join("")+"</div>";
+}
+function daysSince(d){return Math.round((TODAY-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/86400000)}
+function isStopped(st){return !!st.lastActive&&daysSince(st.lastActive)>=7}
+function badges(st){
+  let h="";
+  if(!st.lastActive)h+=`<span class="badge none">まだ取り組みなし</span> `;
+  else if(isStopped(st))h+=`<span class="badge stop">${daysSince(st.lastActive)}日取り組みなし</span> `;
+  if(st.growth7>=6)h+=`<span class="badge up">直近7日 +${st.growth7}問</span>`;
+  return h;
+}
+function tabsHTML(){
+  return `<div class="tabs">
+    <button id="tabList" class="${view.tab==="list"?"on":""}">生徒一覧</button>
+    <button id="tabClass" class="${view.tab==="class"?"on":""}">クラス全体</button></div>`;
+}
+function toolbarHTML(){
+  return `<div class="toolbar">
+    ${mode==="real"?`<button class="smallbtn" id="reloadBtn">⟳ 再読み込み</button>`:""}
+    <span class="spacer"></span>
+    <button class="smallbtn" id="toConnect">接続画面に戻る</button>
+  </div>
+  <div id="toolbarMsg"></div>`;
+}
+function wireToolbar(){
+  const tc=document.getElementById("toConnect");
+  if(tc)tc.onclick=()=>renderConnect();
+  const rb=document.getElementById("reloadBtn");
+  if(rb)rb.onclick=async()=>{
+    rb.disabled=true;rb.textContent="読み込み中…";
+    try{
+      const json=await postServer({action:"teacher",teacherKey:teacherKeyMemory});
+      const list=(Array.isArray(json.students)?json.students:[]).map(convertStudent)
+        .sort((a,b)=>a.enrollYear-b.enrollYear||a.cls-b.cls||a.no-b.no);
+      fetchedAt=new Date();setStudents(list);updateHeader();render();
+    }catch(err){
+      rb.disabled=false;rb.textContent="⟳ 再読み込み";
+      const m=document.getElementById("toolbarMsg");
+      if(m)m.innerHTML=`<div class="error">${esc(err&&err.message?err.message:"再読み込みに失敗しました。")}</div>`;
+    }
+  };
+}
+function wireTabs(){
+  const a=document.getElementById("tabList"),b=document.getElementById("tabClass");
+  if(a)a.onclick=()=>{view.tab="list";view.student=null;render()};
+  if(b)b.onclick=()=>{view.tab="class";view.student=null;render()};
+}
+function render(){
+  if(view.student!==null&&STUDENTS[view.student])renderDetail(STUDENTS[view.student]);
+  else if(view.tab==="class")renderClass();
+  else renderList();
+  window.scrollTo(0,0);
+}
+
+/* ================= 一覧 ================= */
+function renderList(){
+  let list=STUDENTS.map((st,i)=>({st,i}));
+  if(view.filter==="stopped")list=list.filter(x=>isStopped(x.st));
+  if(view.filter==="growing")list=list.filter(x=>x.st.growth7>=6);
+  if(view.sort==="done")list.sort((a,b)=>b.st.done-a.st.done||a.i-b.i);
+  else if(view.sort==="old")list.sort((a,b)=>{
+    const ta=a.st.lastActive?a.st.lastActive.getTime():-Infinity;
+    const tb=b.st.lastActive?b.st.lastActive.getTime():-Infinity;
+    return ta-tb||a.i-b.i;
+  });
+  else list.sort((a,b)=>a.i-b.i);
+  const avg=STUDENTS.length?(STUDENTS.reduce((s,x)=>s+x.done,0)/STUDENTS.length).toFixed(1):"0.0";
+  const stopped=STUDENTS.filter(isStopped).length;
+  const emptyMsg=mode==="real"
+    ?(STUDENTS.length?"該当する生徒はいません。":"まだ登録している生徒はいません。生徒がログイン登録すると、ここに表示されます。")
+    :"該当する生徒はいません。";
+  app.innerHTML=tabsHTML()+toolbarHTML()+`
+  <div class="summary">
+    <div class="stat"><b>${STUDENTS.length}人</b><span>生徒数（${mode==="real"?"実データ":"サンプル"}）</span></div>
+    <div class="stat"><b>${avg}問</b><span>できた数の平均 / ${TOTAL}問</span></div>
+    <div class="stat"><b>${stopped}人</b><span>7日以上取り組みなし</span></div>
+  </div>
+  <div class="controls">
+    <select id="sortSel" aria-label="並べ替え">
+      <option value="no" ${view.sort==="no"?"selected":""}>${mode==="real"?"入学年度・組・番号順":"番号順"}</option>
+      <option value="done" ${view.sort==="done"?"selected":""}>できた数が多い順</option>
+      <option value="old" ${view.sort==="old"?"selected":""}>最終取り組みが古い順</option>
+    </select>
+    <select id="filterSel" aria-label="絞り込み">
+      <option value="all" ${view.filter==="all"?"selected":""}>全員</option>
+      <option value="stopped" ${view.filter==="stopped"?"selected":""}>最近止まっている</option>
+      <option value="growing" ${view.filter==="growing"?"selected":""}>よく伸びている</option>
+    </select>
+  </div>
+  <div class="list">${list.map(({st,i})=>{const c=counts(st,ALL);return `
+    <button class="student" data-idx="${i}">
+      <div class="top"><span class="name">${esc(st.label)}</span><span>${badges(st)}</span></div>
+      <div class="nick">ニックネーム：${esc(st.nick)}${st.registeredOnly?"（登録のみ・記録なし）":""}</div>
+      ${stackBar(c,TOTAL)}
+      <div class="meta"><span>できた <b>${st.done}</b>/${TOTAL}問</span>
+      <span>直近7日 +${st.growth7}問</span>
+      <span>${st.lastActive?"最終 "+fmtDate(st.lastActive):"まだ取り組みなし"}</span></div>
+    </button>`}).join("")||`<p class="note">${esc(emptyMsg)}</p>`}</div>
+  <p class="note">${mode==="real"
+    ?"※実データです（取得 "+(fetchedAt?fmtTime(fetchedAt):"")+"）。最新の状態を見るには「再読み込み」を押してください。"
+    :"※サンプルデータです。実データは接続画面で教員鍵を入れて読めます。"}</p>`;
+  wireTabs();wireToolbar();
+  document.getElementById("sortSel").onchange=e=>{view.sort=e.target.value;renderList()};
+  document.getElementById("filterSel").onchange=e=>{view.filter=e.target.value;renderList()};
+  app.querySelectorAll(".student").forEach(b=>b.onclick=()=>{view.student=+b.dataset.idx;render()});
+}
+
+/* ================= 推移グラフ ================= */
+function chartSVG(st){
+  const W=640,H=240,P={l:36,r:10,t:12,b:28};
+  const maxY=TOTAL;
+  const x=i=>P.l+(W-P.l-P.r)*i/59;
+  const y=v=>P.t+(H-P.t-P.b)*(1-v/maxY);
+  const line=(data)=>data.map((v,i)=>(i?"L":"M")+x(i).toFixed(1)+","+y(v).toFixed(1)).join(" ");
+  let grid="";
+  [0,20,40,60,86].forEach(v=>{grid+=`<line x1="${P.l}" y1="${y(v)}" x2="${W-P.r}" y2="${y(v)}" stroke="#e3e9f5"/><text x="${P.l-5}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="#66738f">${v}</text>`});
+  const d0=addDays(TODAY,-59),d1=addDays(TODAY,-30);
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="できた数の推移グラフ">
+    ${grid}
+    <path d="${line(classAvgHist)}" fill="none" stroke="#9db4dd" stroke-width="2" stroke-dasharray="5 4"/>
+    <path d="${line(st.hist)}" fill="none" stroke="#3b6fe0" stroke-width="3"/>
+    <circle cx="${x(59)}" cy="${y(st.hist[59])}" r="4" fill="#3b6fe0"/>
+    <text x="${P.l}" y="${H-6}" font-size="11" fill="#66738f">${fmtDate(d0)}</text>
+    <text x="${x(29)}" y="${H-6}" font-size="11" fill="#66738f">${fmtDate(d1)}</text>
+    <text x="${W-P.r}" y="${H-6}" font-size="11" text-anchor="end" fill="#66738f">${fmtDate(TODAY)}</text>
+  </svg>
+  <p class="legend"><i style="background:#3b6fe0"></i>この生徒<i style="background:#9db4dd"></i>${mode==="real"?"全生徒の平均":"クラス平均"}</p>`;
+}
+
+/* ================= 個人カルテ ================= */
+function renderDetail(st){
+  const c=counts(st,ALL);
+  const memos=loadMemos();
+  /* メモは生徒ID単位。サンプル表示では旧版の番号キー（"3"など）も読み継ぐ */
+  const memoText=memos[st.id]!=null?memos[st.id]
+    :(mode==="sample"&&memos[st.no]!=null?memos[st.no]:"");
+  app.innerHTML=`
+  <button class="back" id="backBtn">◀ 生徒一覧に戻る</button>
+  <div class="card">
+    <h2>個人カルテ：${esc(st.label)} <span class="nick" style="color:var(--muted);font-size:13px">（${esc(st.nick)}）</span></h2>
+    <p class="meta"><span>${esc(st.sublabel)}</span>
+    <span>できた <b>${st.done}</b>/${TOTAL}問</span>
+    <span>${st.lastActive?"最終取り組み "+fmtFull(st.lastActive):"まだ取り組みなし"}</span>
+    ${st.registeredOnly?`<span class="badge none">登録のみ（記録なし）</span>`:""}
+    <span>${badges(st)}</span></p>
+    ${stackBar(c,TOTAL)}
+    <p class="legend">○できた ${c.done}<i style="background:#2e9e5b"></i>△惜しかった ${c.close}<i style="background:#e0a100"></i>×できなかった ${c.miss}<i style="background:#d9534f"></i>未着手 ${c.none}</p>
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>単元ごとの進捗</h2>
+      ${UNITS.map(u=>{const uc=counts(st,u.ids);return `<div class="unitrow">
+        <div class="lab"><span><b>${u.name}</b></span><span>○${uc.done} △${uc.close} ×${uc.miss} 未${uc.none}（全${u.ids.length}問）</span></div>
+        ${stackBar(uc,u.ids.length)}</div>`}).join("")}
+    </div>
+    <div class="card"><h2>進捗の推移（できた数・直近60日）</h2>${chartSVG(st)}</div>
+  </div>
+  <div class="card"><h2>問題ごとの状態</h2>
+    <p class="note">○できた／△惜しかった／×できなかった／−未着手。下段は最終取り組み日と取り組み回数です。</p>
+    ${UNITS.map(u=>`<h3>${u.name}</h3><div class="probs">${u.ids.map(id=>{
+      const p=st.problems[id];
+      const label=u.print?`${id}（${u.print+(id-u.ids[0])}）`:id;
+      return `<div class="prob ${p.status}"><b>${STATUS[p.status].mark}</b>${label}<br>${p.last?fmtDate(p.last):"−"}${p.count?" ・"+p.count+"回":""}</div>`;
+    }).join("")}</div>`).join("")}
+  </div>
+  <div class="grid2">
+    <div class="card"><h2>最近の取り組み</h2>
+      ${st.recent.length?`<table><tr><th>日付</th><th>問題</th><th>結果</th></tr>
+      ${st.recent.map(r=>`<tr><td>${r.date?fmtDate(r.date):"−"}</td><td>${esc(r.id)}</td><td>${STATUS[r.status].mark} ${STATUS[r.status].label}</td></tr>`).join("")}
+      </table>`:`<p class="note">まだ取り組みがありません。</p>`}</div>
+    <div class="card"><h2>テスト履歴</h2>
+      ${st.tests.length?`<table><tr><th>日付</th><th>範囲</th><th>できた率</th></tr>
+      ${st.tests.map(t=>`<tr><td>${t.date?fmtDate(t.date):esc(t.dateText||"−")}</td><td>${esc(t.scope)} ${t.count}問</td><td>${t.rate}%</td></tr>`).join("")}
+      </table>`:`<p class="note">テストの記録はまだありません。</p>`}</div>
+  </div>
+  ${mode==="real"?`<div class="card"><h2>PINリセット</h2>
+    <p class="note">生徒がPINを忘れたときに、新しいPIN（6〜12桁の数字）を設定します。設定後は、その生徒のログイン中の端末は再ログインが必要になります。新しいPINは先生から生徒本人に伝えてください。</p>
+    <div class="pinrow">
+      <input type="text" id="newPin" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="新しいPIN（6〜12桁）" aria-label="新しいPIN">
+      <button class="primary" id="pinResetBtn">PINをリセットする</button>
+      <span class="saved" id="pinMsg"></span>
+    </div>
+  </div>`:""}
+  <div class="card"><h2>先生メモ</h2>
+    <textarea id="memo" placeholder="面談記録や声かけのメモ（この端末内にだけ保存されます）">${esc(memoText)}</textarea>
+    <button class="primary" id="memoSave">メモを保存</button><span class="saved" id="memoSaved"></span>
+  </div>`;
+  document.getElementById("backBtn").onclick=()=>{view.student=null;render()};
+  document.getElementById("memoSave").onclick=()=>{
+    const m=loadMemos();m[st.id]=document.getElementById("memo").value;
+    const okSave=storeSet(MEMO_KEY,JSON.stringify(m));
+    document.getElementById("memoSaved").textContent=okSave?"保存しました":"この開き方では保存できませんでした";
+  };
+  if(mode==="real"){
+    const btn=document.getElementById("pinResetBtn");
+    const msg=document.getElementById("pinMsg");
+    btn.onclick=async()=>{
+      const pin=document.getElementById("newPin").value.trim();
+      if(!/^[0-9]{6,12}$/.test(pin)){
+        msg.style.color="var(--red)";
+        msg.textContent="新しいPINは6〜12桁の数字にしてください。";
+        return;
+      }
+      if(!window.confirm(st.label+"（"+st.nick+"）のPINをリセットします。よろしいですか？"))return;
+      btn.disabled=true;msg.style.color="";msg.textContent="送信中…";
+      try{
+        await postServer({action:"teacherResetPin",teacherKey:teacherKeyMemory,
+          enrollYear:st.enrollYear,cls:st.cls,no:st.no,newPin:pin});
+        msg.style.color="var(--green)";
+        msg.textContent="PINをリセットしました。新しいPINを生徒に伝えてください。";
+        document.getElementById("newPin").value="";
+      }catch(err){
+        msg.style.color="var(--red)";
+        msg.textContent=err&&err.message?err.message:"PINリセットに失敗しました。";
+      }finally{btn.disabled=false}
+    };
+  }
+}
+
+/* ================= クラス全体 ================= */
+function renderClass(){
+  const n=STUDENTS.length;
+  const unitRows=UNITS.map(u=>{
+    const avg=n?STUDENTS.reduce((s,st)=>s+counts(st,u.ids).done,0)/n:0;
+    return `<div class="unitrow"><div class="lab"><span><b>${u.name}</b></span>
+      <span>平均 ○${avg.toFixed(1)}/${u.ids.length}問</span></div>
+      <div class="bar"><i style="width:${avg/u.ids.length*100}%;background:#3b6fe0"></i></div></div>`;
+  }).join("");
+  const probRows=UNITS.map(u=>`<h3>${u.name}</h3><div class="probs">${u.ids.map(id=>{
+    const c={done:0,close:0,miss:0,none:0};
+    STUDENTS.forEach(st=>c[st.problems[id].status]++);
+    const attempted=c.done+c.close+c.miss;
+    const stuck=attempted>=8&&c.done/attempted<0.4;
+    const label=u.print?`${id}（${u.print+(id-u.ids[0])}）`:id;
+    return `<div class="prob ${stuck?"miss":(n&&c.done>=n/2?"done":"close")}">
+      <b>${stuck?"⚠":"○"+c.done}</b>${label}<br>△${c.close} ×${c.miss} 未${c.none}</div>`;
+  }).join("")}</div>`).join("");
+  app.innerHTML=tabsHTML()+toolbarHTML()+(n?`
+  <div class="card"><h2>単元ごとの平均進捗</h2>${unitRows}</div>
+  <div class="card"><h2>問題ごとの人数</h2>
+    <p class="note">⚠は、取り組んだ生徒のうち「できた」が4割未満の問題（みんなが止まっている可能性）です。</p>
+    ${probRows}</div>`
+  :`<div class="card"><p class="note">${mode==="real"?"まだ登録している生徒はいません。生徒がログイン登録すると、ここに表示されます。":"該当する生徒はいません。"}</p></div>`);
+  wireTabs();wireToolbar();
+}
+renderConnect();
+</script>
+</body>
+</html>

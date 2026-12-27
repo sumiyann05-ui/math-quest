@@ -1,7 +1,7 @@
 {
   "name": "Mathクエスト",
   "short_name": "Mathクエスト",
-  "description": "数学IAの復習クエスト（全52問）",
+  "description": "数学ⅠA・ⅡBCの復習クエスト（全86問）",
   "lang": "ja",
   "start_url": "./index.html",
   "scope": "./",

@@ -1,5 +1,5 @@
-const CACHE = 'mathquest-20261225-v11';
-const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './imgdata-20261225-1.js', './imgdata-20261225-2.js'];
+const CACHE = 'mathquest-20261227-v12';
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './imgdata-20261225-1.js', './imgdata-20261225-2.js', './teacher-app.html'];
 function isAuthUrl(url) { return url.pathname.startsWith('/.auth/'); }
 function shouldCache(req, res) {
   if (!res || !res.ok) return false;
