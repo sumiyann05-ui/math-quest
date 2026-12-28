@@ -2377,7 +2377,17 @@ home();
       const body={enrollYear:enrollYear,cls:cls,no:no,pin:pin};
       if(mode==='register')body.nickname=nickname;
       const r=await api(mode,body);
-      if(!r.ok){showError(r.error||'失敗しました。もう一度試してください。');return}
+      if(!r.ok){
+        /* 登録済みの生徒が再登録しようとしたら、行き止まりにせず
+           入学年度・組・番号を引き継いでログイン画面へ案内する */
+        if(mode==='register'&&String(r.error||'').indexOf('すでに登録されています')>=0){
+          mode='login';window.renderLoginCard();
+          const set=(id,v)=>{const el=document.getElementById(id);if(el)el.value=v};
+          set('loginYear',enrollYear);set('loginCls',cls);set('loginNo',no);
+          showError('すでに登録されています。決めたPINを入れて「ログインする」を押してください。PINを忘れたら先生に相談してください。','loginPin');
+          return;
+        }
+        showError(r.error||'失敗しました。もう一度試してください。');return}
       const savedLogin=setLogin({enrollYear:enrollYear,cls:cls,no:no,
         nickname:r.nickname||nickname,token:r.token||'',loggedInAt:fmtLocal(new Date())});
       if(!savedLogin||r.persisted===false)storageBroken=true;
